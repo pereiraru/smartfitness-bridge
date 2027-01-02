@@ -131,10 +131,12 @@ anti-death-spiral guard.
      (`/manifest.webmanifest`, `/icon-180.png`).
 6. **Onboard RGB Status LED (`GPIO 48`, ~12–15% brightness, 5 s startup grace):**
    - **Standby:** **Off** (no night glare)
-   - **Connecting to bike:** **Blue blink** (`400 ms`)
-   - **Bike connected (ANT+ ready):** **Green solid**
-   - **Bike + BLE app (MyWhoosh / Zwift):** **Cyan solid**
-   - **No Wi-Fi / SoftAP mode:** **Yellow blink** (`600 ms`)
+   - **Waiting / connecting to bike:** **Blue blink** (`400 ms`)
+   - **Bike connected:** **Blue solid**
+   - **Bike + live HR:** **Yellow solid**
+   - **Bike + HR + Garmin ANT+:** **Green solid** *(session-latched for Free Ride)*
+   - **Bike + HR + Garmin + MyWhoosh / Zwift BLE:** **Green blink** (`450 ms`)
+   - **No Wi-Fi / SoftAP mode:** **Purple blink** (`600 ms`)
    - **ANT+ / OTG hardware error:** **Red blink** (`500 ms`)
 
 ---

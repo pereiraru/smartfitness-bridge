@@ -82,10 +82,12 @@ and trainer control to:
 | State | Color / Pattern | Meaning |
 |---|---|---|
 | **Standby** | **Off** | Waiting for the bike (no night glare) |
-| **Connecting** | **Blue blink** (400 ms) | Connecting to the Domyos TB900 |
-| **Bike connected** | **Green solid** | Bike connected & ANT+ ready |
-| **Bike + BLE app** | **Cyan solid** | Bike connected + MyWhoosh / Zwift BLE client |
-| **Wi-Fi offline / AP** | **Yellow blink** (600 ms) | No STA Wi-Fi or SoftAP active |
+| **Waiting / connecting** | **Blue blink** (400 ms) | Scanning / connecting to the Domyos TB900 |
+| **Bike connected** | **Blue solid** | Bike connected (no HR yet) |
+| **Bike + HR** | **Yellow solid** | Bike connected + live HR (`> 0 bpm`) |
+| **All connected (Garmin)** | **Green solid** | Bike + HR + Garmin ANT+ session active |
+| **All + BLE app** | **Green blink** (450 ms) | Bike + HR + Garmin + MyWhoosh / Zwift BLE client |
+| **Wi-Fi offline / AP** | **Purple blink** (600 ms) | No STA Wi-Fi or SoftAP active |
 | **Hardware error** | **Red blink** (500 ms) | ANT+ USB stick missing or error |
 
 ---

@@ -1210,6 +1210,7 @@ void testUploadRequest() {
 }
 
 void testStatusLed() {
+    using smartfitness::Metric;
     using web::LedMode;
     using web::RgbColor;
 
@@ -1248,29 +1249,63 @@ void testStatusLed() {
     status.antOutput.stick = false;
     assert(web::evaluateLedMode(status, net, 10000) == LedMode::WifiOffline);
 
-    // WifiOffline overrides connected/connecting states.
+    // WifiOffline overrides connected/connecting states with Purple blink.
     status.input.link = "connected";
-    status.ftmsOutput.enabled = true;
-    status.ftmsOutput.client = true;
     assert(web::evaluateLedMode(status, net, 10000) == LedMode::WifiOffline);
-    assert((web::ledColorFor(LedMode::WifiOffline, 0) == RgbColor{32, 20, 0}));
+    assert((web::ledColorFor(LedMode::WifiOffline, 0) == RgbColor{28, 0, 28}));
     assert((web::ledColorFor(LedMode::WifiOffline, 600) == RgbColor{0, 0, 0}));
 
-    // Normal STA Wi-Fi: bike + app connected -> Cyan solid.
+    // Normal STA Wi-Fi: waiting/connecting -> Blue blink.
     net.mode = "sta";
-    assert(web::evaluateLedMode(status, net, 10000) == LedMode::BikeAndAppConnected);
-    assert((web::ledColorFor(LedMode::BikeAndAppConnected, 12345) == RgbColor{0, 28, 32}));
-
-    // Bike connected without BLE app client -> Green solid.
-    status.ftmsOutput.client = false;
-    assert(web::evaluateLedMode(status, net, 10000) == LedMode::BikeConnected);
-    assert((web::ledColorFor(LedMode::BikeConnected, 12345) == RgbColor{0, 32, 0}));
-
-    // Connecting to bike -> Blue blink.
     status.input.link = "connecting";
-    assert(web::evaluateLedMode(status, net, 10000) == LedMode::BikeConnecting);
-    assert((web::ledColorFor(LedMode::BikeConnecting, 0) == RgbColor{0, 12, 36}));
-    assert((web::ledColorFor(LedMode::BikeConnecting, 400) == RgbColor{0, 0, 0}));
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::BikeWaiting);
+    assert((web::ledColorFor(LedMode::BikeWaiting, 0) == RgbColor{0, 12, 36}));
+    assert((web::ledColorFor(LedMode::BikeWaiting, 400) == RgbColor{0, 0, 0}));
+
+    status.input.link = "idle";
+    status.input.scanning = true;
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::BikeWaiting);
+    status.input.scanning = false;
+
+    // Bike connected without HR -> Blue solid.
+    status.input.link = "connected";
+    status.telemetry[static_cast<std::size_t>(Metric::HeartRate)] = {true, 0.0F};
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::BikeConnected);
+    assert((web::ledColorFor(LedMode::BikeConnected, 12345) == RgbColor{0, 12, 36}));
+
+    // Bike + HR (> 0 bpm), no Garmin yet -> Yellow solid.
+    status.telemetry[static_cast<std::size_t>(Metric::HeartRate)] = {true, 132.0F};
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::BikeAndHr);
+    assert((web::ledColorFor(LedMode::BikeAndHr, 12345) == RgbColor{32, 22, 0}));
+
+    // Bike + HR + Garmin ANT+ display -> Green solid.
+    status.antOutput.enabled = true;
+    status.antOutput.stick = true;
+    status.antOutput.open = true;
+    status.antOutput.display = true;
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::AllConnected);
+    assert((web::ledColorFor(LedMode::AllConnected, 12345) == RgbColor{0, 32, 0}));
+
+    // Bike + HR + Garmin + BLE app (MyWhoosh/Zwift) -> Green blink.
+    status.ftmsOutput.enabled = true;
+    status.ftmsOutput.client = true;
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::AllWithApp);
+    assert((web::ledColorFor(LedMode::AllWithApp, 0) == RgbColor{0, 32, 0}));
+    assert((web::ledColorFor(LedMode::AllWithApp, 450) == RgbColor{0, 0, 0}));
+
+    // Free Ride session latch keeps Garmin active after ant.display times out.
+    bool sessionActive = false;
+    web::updateGarminSession(true, status.antOutput, sessionActive);
+    assert(sessionActive);
+    status.antOutput.display = false;
+    web::updateGarminSession(true, status.antOutput, sessionActive);
+    assert(sessionActive);
+    status.ftmsOutput.client = false;
+    assert(web::evaluateLedMode(status, net, 10000, sessionActive) == LedMode::AllConnected);
+    // Resets when bike disconnects or ANT+ closes.
+    web::updateGarminSession(false, status.antOutput, sessionActive);
+    assert(!sessionActive);
+    assert(web::evaluateLedMode(status, net, 10000, sessionActive) == LedMode::BikeAndHr);
 }
 }  // namespace
 
