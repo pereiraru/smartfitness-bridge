@@ -21,6 +21,7 @@
 #include "fake_central.hpp"
 #include "fake_ant.hpp"
 #include "ftms_output.h"
+#include "status_led.h"
 #include "web_api.h"
 #include "bridge_controller.h"
 #include "captive_dns.h"
@@ -1207,6 +1208,70 @@ void testUploadRequest() {
     assert(policy("application/octet-stream", 1001) == 413);
     assert(std::string(web::statusLine(409)) == "409 Conflict");
 }
+
+void testStatusLed() {
+    using web::LedMode;
+    using web::RgbColor;
+
+    smartfitness::StatusView status;
+    status.input.bleSelected = true;
+    status.input.link = "idle";
+    NetworkStatus net;
+    net.mode = "sta";
+
+    // Standby stays OFF across idle/searching/reconnecting/listening.
+    for (const char* link : {"idle", "searching", "reconnecting", "listening"}) {
+        status.input.link = link;
+        assert(web::evaluateLedMode(status, net, 10000) == LedMode::Standby);
+        assert((web::ledColorFor(LedMode::Standby, 10000) == RgbColor{0, 0, 0}));
+    }
+
+    // Startup grace suppresses HardwareError and WifiOffline.
+    status.antOutput.enabled = true;
+    status.antOutput.stick = false;
+    net.mode = "ap";
+    assert(web::evaluateLedMode(status, net, web::kLedStartupGraceMs - 1) == LedMode::Standby);
+
+    // HardwareError has highest priority once grace period expires.
+    assert(web::evaluateLedMode(status, net, web::kLedStartupGraceMs) == LedMode::HardwareError);
+    assert((web::ledColorFor(LedMode::HardwareError, 0) == RgbColor{36, 0, 0}));
+    assert((web::ledColorFor(LedMode::HardwareError, 500) == RgbColor{0, 0, 0}));
+
+    // Non-empty ANT+ error also triggers HardwareError even with stick present.
+    status.antOutput.stick = true;
+    status.antOutput.error = "open-failed";
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::HardwareError);
+    status.antOutput.error.clear();
+
+    // ANT+ disabled without stick must NOT trigger HardwareError.
+    status.antOutput.enabled = false;
+    status.antOutput.stick = false;
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::WifiOffline);
+
+    // WifiOffline overrides connected/connecting states.
+    status.input.link = "connected";
+    status.ftmsOutput.enabled = true;
+    status.ftmsOutput.client = true;
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::WifiOffline);
+    assert((web::ledColorFor(LedMode::WifiOffline, 0) == RgbColor{32, 20, 0}));
+    assert((web::ledColorFor(LedMode::WifiOffline, 600) == RgbColor{0, 0, 0}));
+
+    // Normal STA Wi-Fi: bike + app connected -> Cyan solid.
+    net.mode = "sta";
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::BikeAndAppConnected);
+    assert((web::ledColorFor(LedMode::BikeAndAppConnected, 12345) == RgbColor{0, 28, 32}));
+
+    // Bike connected without BLE app client -> Green solid.
+    status.ftmsOutput.client = false;
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::BikeConnected);
+    assert((web::ledColorFor(LedMode::BikeConnected, 12345) == RgbColor{0, 32, 0}));
+
+    // Connecting to bike -> Blue blink.
+    status.input.link = "connecting";
+    assert(web::evaluateLedMode(status, net, 10000) == LedMode::BikeConnecting);
+    assert((web::ledColorFor(LedMode::BikeConnecting, 0) == RgbColor{0, 12, 36}));
+    assert((web::ledColorFor(LedMode::BikeConnecting, 400) == RgbColor{0, 0, 0}));
+}
 }  // namespace
 
 void runWebTests() {
@@ -1232,4 +1297,5 @@ void runWebTests() {
     testFirmwareMarker();
     testFirmwareJson();
     testUploadRequest();
+    testStatusLed();
 }

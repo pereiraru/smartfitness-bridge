@@ -72,6 +72,21 @@ and trainer control to:
    - BLE probe/calibration scripts (`scripts/probe_domyos_ble.py`,
      `scripts/calibrate_domyos_ble.py`), iOS TLS helper (`scripts/setup_ios_tls.sh`),
      and standalone mock UI dev server (`scripts/web_dev_server.py`).
+8. **Onboard RGB Status LED (`GPIO 48`, Standby Off):**
+   - Drives the Freenove `FNK0099` onboard WS2812 LED at low brightness (~12–15%)
+     with a 5 s startup grace period; stays **off in standby** so it never lights
+     up a dark room.
+
+### Onboard RGB Status LED (`GPIO 48`)
+
+| State | Color / Pattern | Meaning |
+|---|---|---|
+| **Standby** | **Off** | Waiting for the bike (no night glare) |
+| **Connecting** | **Blue blink** (400 ms) | Connecting to the Domyos TB900 |
+| **Bike connected** | **Green solid** | Bike connected & ANT+ ready |
+| **Bike + BLE app** | **Cyan solid** | Bike connected + MyWhoosh / Zwift BLE client |
+| **Wi-Fi offline / AP** | **Yellow blink** (600 ms) | No STA Wi-Fi or SoftAP active |
+| **Hardware error** | **Red blink** (500 ms) | ANT+ USB stick missing or error |
 
 ---
 

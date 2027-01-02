@@ -53,12 +53,13 @@ public:
     void begin(const std::string& ssid, const std::string& password, const std::string& apPassword, bool https);
     // Main loop: run queued API jobs, publish snapshots, Wi-Fi policy, DNS.
     void loop();
+    // Current Wi-Fi state snapshot (used by JSON publisher and status LED).
+    NetworkStatus networkStatus() const;
 
 private:
     struct Impl;
     void applyMode(WifiMode mode);
     void publish(std::uint32_t now);
-    NetworkStatus networkStatus() const;
     void beginStation();
     void updateWifiScan(std::uint32_t now);
     void processDns();

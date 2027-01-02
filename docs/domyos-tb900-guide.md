@@ -129,6 +129,13 @@ anti-death-spiral guard.
      (expects JSON keys `cert`, `key`, optional `ca`, followed by `POST /api/restart`),
      `GET /ca.crt` served on HTTP port 80 before redirect, and PWA endpoints
      (`/manifest.webmanifest`, `/icon-180.png`).
+6. **Onboard RGB Status LED (`GPIO 48`, ~12–15% brightness, 5 s startup grace):**
+   - **Standby:** **Off** (no night glare)
+   - **Connecting to bike:** **Blue blink** (`400 ms`)
+   - **Bike connected (ANT+ ready):** **Green solid**
+   - **Bike + BLE app (MyWhoosh / Zwift):** **Cyan solid**
+   - **No Wi-Fi / SoftAP mode:** **Yellow blink** (`600 ms`)
+   - **ANT+ / OTG hardware error:** **Red blink** (`500 ms`)
 
 ---
 
